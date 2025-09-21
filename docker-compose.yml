@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  bbva-health-api:
+    build:
+      context: .
+      dockerfile: src/BBVA.Health.API/Dockerfile
+    ports:
+      - "7001:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=bbva-health-db;Database=BBVAHealthDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=true
+      - JwtSettings__SecretKey=BBVAHealthSecretKey2024!@#$%^&*()_+
+      - JwtSettings__Issuer=BBVAHealthAPI
+      - JwtSettings__Audience=BBVAHealthUsers
+      - FhirSettings__BaseUrl=https://hapi.fhir.org/baseR4
+      - VideoCallSettings__JitsiApiUrl=https://meet.jit.si
+      - VideoCallSettings__JitsiAppId=bbva-health-app
+      - VideoCallSettings__JitsiSecret=bbva-health-secret-key
+      - EncryptionSettings__Key=BBVAHealthEncryptionKey2024!@#$%^&*()_+
+      - EncryptionSettings__Salt=BBVAHealthSalt2024
+    depends_on:
+      - bbva-health-db
+    networks:
+      - bbva-health-network
+
+  bbva-health-frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "4200:80"
+    environment:
+      - API_URL=http://bbva-health-api:8080/api
+    depends_on:
+      - bbva-health-api
+    networks:
+      - bbva-health-network
+
+  bbva-health-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Express
+    volumes:
+      - bbva-health-db-data:/var/opt/mssql
+    networks:
+      - bbva-health-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - bbva-health-network
+
+volumes:
+  bbva-health-db-data:
+  redis-data:
+
+networks:
+  bbva-health-network:
+    driver: bridge
